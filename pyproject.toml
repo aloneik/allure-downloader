@@ -1,0 +1,56 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "allure-downloader"
+version = "0.1.0"
+description = "Fetch test-run and test-result data from Allure TestOps via API."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+keywords = ["allure", "testops", "qa", "testing", "cli"]
+dependencies = [
+    "requests>=2.28.0",
+    "pydantic-settings>=2.0.0",
+]
+
+[project.optional-dependencies]
+async = [
+    "httpx>=0.24.0",
+]
+dev = [
+    "pytest>=7.4",
+    "pytest-mock>=3.11",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.24.0",
+    "pytest>=7.4",
+    "pytest-mock>=3.11",
+]
+
+[project.scripts]
+allure-downloader = "allure_downloader.cli.commands:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/allure_downloader"]
+
+[tool.uv]
+link-mode = "copy"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-v"
+norecursedirs = ["src", ".venv", "build", "dist"]
+filterwarnings = ["ignore::pytest.PytestCollectionWarning"]
+
+[tool.mypy]
+strict = true
+packages = ["allure_downloader"]
+mypy_path = "src"
+
+[tool.ruff]
+src = ["src"]
+line-length = 100
