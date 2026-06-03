@@ -35,6 +35,7 @@ import requests
 from requests import Response, Session
 
 from allure_downloader.exceptions import AllureAPIError, AllureAuthError
+from allure_downloader.models.defect import Defect
 from allure_downloader.models.execution import ExecutionStep
 from allure_downloader.models.launch import Launch
 from allure_downloader.models.test_result import TestResult
@@ -382,3 +383,20 @@ class AllureClient:
         """
         raw = self._get(f"/api/rs/testresult/{result_id}/execution")
         return [ExecutionStep.from_api_response(s) for s in raw.get("steps", [])]
+
+    def get_test_result_defects(self, result_id: int) -> List[Defect]:
+        """Return all defects linked to a test result.
+
+        Args:
+            result_id: Allure TestOps test-result ID.
+
+        Returns:
+            List of :class:`~allure_downloader.models.Defect` (empty if none).
+        """
+        try:
+            items = self._get_paginated(f"/api/rs/testresult/{result_id}/defect")
+        except AllureAPIError as exc:
+            if exc.status_code == 404:
+                return []
+            raise
+        return [Defect.from_api_response(item) for item in items]

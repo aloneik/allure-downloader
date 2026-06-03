@@ -28,6 +28,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, List, Optional
 
 from allure_downloader.client import AllureClient
+from allure_downloader.models.defect import Defect
 from allure_downloader.models.execution import ExecutionStep
 from allure_downloader.models.launch import Launch
 from allure_downloader.models.test_result import TestResult
@@ -283,3 +284,17 @@ class AllureService:
         if limit is not None:
             steps = steps[:limit]
         return steps
+
+    def get_defects(
+        self,
+        result_id: int,
+    ) -> List[Defect]:
+        """Return all defects linked to a test result.
+
+        Args:
+            result_id: Allure TestOps test-result ID.
+
+        Returns:
+            List of :class:`~allure_downloader.models.Defect` (empty if none).
+        """
+        return self._client.get_test_result_defects(result_id)
