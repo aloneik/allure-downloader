@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import base64
 import logging
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
 import requests
@@ -66,6 +67,7 @@ class AllureClient:
         *,
         oauth2: bool = False,
         page_size: int = 100,
+        concurrency: int = 5,
         timeout: int = 30,
         verify_ssl: bool = True,
     ) -> None:
@@ -74,6 +76,7 @@ class AllureClient:
         self._oauth2 = oauth2
         self._bearer_token: Optional[str] = None
         self.page_size = page_size
+        self.concurrency = concurrency
         self.timeout = timeout
         self.verify_ssl = verify_ssl
         self._session: Session = requests.Session()
@@ -114,6 +117,7 @@ class AllureClient:
             api_token=settings.token,
             oauth2=settings.oauth2,
             page_size=settings.page_size,
+            concurrency=settings.concurrency,
             timeout=settings.timeout,
             verify_ssl=settings.verify_ssl,
         )
@@ -200,38 +204,52 @@ class AllureClient:
     def _get_paginated(
         self, path: str, params: Optional[Dict[str, Any]] = None
     ) -> List[Dict[str, Any]]:
-        """Fetch all pages of a Spring-Data-paginated endpoint.
+        """Fetch all pages of a Spring-Data-paginated endpoint concurrently.
 
-        Transparently iterates pages until ``last == true`` and returns every
-        item in a single flat list.
+        Fetches page 0 first to discover ``totalPages``, then spawns up to
+        ``self.concurrency`` threads to fetch the remaining pages in parallel.
 
         Args:
             path:   Paginated API path (e.g. ``/api/rs/launch``).
             params: Base query parameters — must **not** include ``page``.
 
         Returns:
-            Flat list of all items across all pages.
+            Flat list of all items across all pages, in page order.
         """
         base_params = dict(params or {})
         base_params["size"] = self.page_size
-        all_items: List[Dict[str, Any]] = []
-        page = 0
 
-        while True:
-            base_params["page"] = page
-            body = self._get(path, base_params)
-            content: List[Dict[str, Any]] = body.get("content", [])
-            all_items.extend(content)
-            logger.debug(
-                "Page %d/%s — %d/%s items fetched",
-                page,
-                body.get("totalPages", "?"),
-                len(all_items),
-                body.get("totalElements", "?"),
-            )
-            if body.get("last", True):
-                break
-            page += 1
+        # Fetch first page to learn the total number of pages.
+        body = self._get(path, {**base_params, "page": 0})
+        all_items: List[Dict[str, Any]] = list(body.get("content", []))
+        total_pages: int = body.get("totalPages", 1)
+        logger.debug(
+            "Page 0/%d — %d/%s items fetched",
+            total_pages - 1,
+            len(all_items),
+            body.get("totalElements", "?"),
+        )
+
+        if total_pages <= 1:
+            return all_items
+
+        # Fetch remaining pages in parallel.
+        def _fetch_page(p: int) -> List[Dict[str, Any]]:
+            page_body = self._get(path, {**base_params, "page": p})
+            logger.debug("Page %d/%d fetched", p, total_pages - 1)
+            return page_body.get("content", [])
+
+        workers = min(self.concurrency, total_pages - 1)
+        page_results: Dict[int, List[Dict[str, Any]]] = {}
+        with ThreadPoolExecutor(max_workers=workers) as executor:
+            future_to_page = {
+                executor.submit(_fetch_page, p): p for p in range(1, total_pages)
+            }
+            for future in as_completed(future_to_page):
+                page_results[future_to_page[future]] = future.result()
+
+        for p in range(1, total_pages):
+            all_items.extend(page_results[p])
 
         return all_items
 

@@ -101,13 +101,13 @@ def mock_session(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
 # ---------------------------------------------------------------------------
 
 
-def make_page(content: list, *, page: int = 0, total: int = 1, last: bool = True) -> Dict[str, Any]:
+def make_page(content: list, *, page: int = 0, total: int = 1, total_pages: int = 1, last: bool = True) -> Dict[str, Any]:
     """Build a Spring-Data pagination envelope for use in tests."""
     return {
         "content": content,
         "number": page,
         "size": len(content),
         "totalElements": total,
-        "totalPages": 1,
+        "totalPages": total_pages,
         "last": last,
     }
