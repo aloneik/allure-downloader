@@ -7,6 +7,7 @@ Python tool for fetching test-run and test-result data from [Allure TestOps](htt
 - **Launches** — list, fetch, and search test runs by project
 - **Test results** — fetch all results for a launch, filter by status, search by RQL
 - **Execution steps** — full recursive step tree with attachments for any test result
+- **Defects** — fetch all defects linked to a test result
 - **Export** — console table, CSV, or JSON output
 - **Library & CLI** — use as an installable command-line tool or import as a Python package
 - **Auth** — direct `Api-Token` header or OAuth2 Bearer token exchange
@@ -30,7 +31,8 @@ allure_downloader/
 │       +-- models/
 │       │   +-- launch.py               # Launch dataclass
 │       │   +-- test_result.py          # TestResult dataclass
-│       │   L-- execution.py            # ExecutionStep dataclass (recursive)
+│       │   +-- execution.py            # ExecutionStep dataclass (recursive)
+│       │   L-- defect.py               # Defect dataclass
 │       +-- processors/
 │       │   L-- data_processor.py       # DataProcessor — filter, table, CSV, JSON
 │       L-- cli/
@@ -102,6 +104,7 @@ All variables can also be passed via `--url` / `--token` / `--oauth2` CLI flags.
 allure-downloader launches  --project-id 1 --limit 10
 allure-downloader results   --launch-id 42 --status failed,broken
 allure-downloader execution --result-id 9001
+allure-downloader defect    --result-id 9001
 allure-downloader search    --project-id 1 --rql 'tag="smoke"' --target launches
 ```
 
@@ -118,6 +121,7 @@ with AllureService.from_env() as svc:
     launches = svc.get_launches(project_id=1, limit=5)
     failures = svc.get_results(launch_id=launches[0].id, status="failed,broken")
     steps    = svc.get_execution(result_id=failures[0].id)
+    defects  = svc.get_defects(result_id=failures[0].id)
 ```
 
 See [docs/library.md](docs/library.md) for the full API reference, including

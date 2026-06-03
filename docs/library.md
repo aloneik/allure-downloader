@@ -103,6 +103,16 @@ with AllureService.from_env() as svc:
             print(f"  [{child.status}] {child.name}")
 ```
 
+### Defects
+
+```python
+with AllureService.from_env() as svc:
+    defects = svc.get_defects(result_id=9001)   # list[Defect], empty if none
+
+    for defect in defects:
+        print(defect.id, defect.name, "closed" if defect.closed else "open")
+```
+
 ### `AllureService` method reference
 
 | Method | Parameters | Returns |
@@ -114,6 +124,7 @@ with AllureService.from_env() as svc:
 | `get_result(result_id)` | — | `TestResult` |
 | `search_results(project_id, rql)` | `status`, `limit`, `sort` | `list[TestResult]` |
 | `get_execution(result_id)` | `limit` | `list[ExecutionStep]` |
+| `get_defects(result_id)` | — | `list[Defect]` |
 
 `status` accepts a comma-separated string: `"failed"`, `"failed,broken"`, etc.
 Valid values: `passed` · `failed` · `broken` · `skipped` · `unknown`.
@@ -215,6 +226,7 @@ client = AllureClient(
 | `get_test_result(result_id)` | — | `TestResult` |
 | `search_test_results(project_id, rql)` | `sort`, `**extra_params` | `list[TestResult]` |
 | `get_test_result_execution(result_id)` | — | `list[ExecutionStep]` |
+| `get_test_result_defects(result_id)` | — | `list[Defect]` |
 
 `**extra_params` are forwarded as additional query-string parameters to the API.
 
@@ -337,6 +349,17 @@ step.steps                # list[ExecutionStep]  — child steps
 step.attachments          # list[dict]           — attachment metadata
 
 step.as_dict()            # -> dict, recursive
+```
+
+### `Defect`
+
+```python
+defect.id                 # int
+defect.name               # str
+defect.closed             # bool
+defect.raw                # dict  — original API response
+
+defect.as_dict()          # -> dict without raw
 ```
 
 ---

@@ -104,6 +104,30 @@ allure-downloader execution --result-id 9001 --output json --file steps.json
 
 ---
 
+### `defect` — defects linked to a test result
+
+```bash
+allure-downloader defect --result-id <ID> [options]
+```
+
+| Option | Description |
+|---|---|
+| `--result-id ID` | **(required)** Allure TestOps test-result ID |
+| `--output {console,csv,json}` | Output format (default: `console`) |
+| `--file PATH` | Destination file (required for `csv` / `json`) |
+
+**Examples:**
+
+```bash
+# Print defects to console
+allure-downloader defect --result-id 9001
+
+# Export to JSON
+allure-downloader defect --result-id 9001 --output json --file defects.json
+```
+
+---
+
 ### `search` — search using RQL
 
 ```bash
