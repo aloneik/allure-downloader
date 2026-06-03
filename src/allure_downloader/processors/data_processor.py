@@ -7,12 +7,13 @@ import json
 import os
 from typing import Any, Dict, List, Optional, Sequence, Union
 
+from allure_downloader.models.defect import Defect
 from allure_downloader.models.execution import ExecutionStep
 from allure_downloader.models.launch import Launch
 from allure_downloader.models.test_result import TestResult
 
 #: Union type alias covering all exportable model types.
-AnyModel = Union[Launch, TestResult, ExecutionStep]
+AnyModel = Union[Launch, TestResult, ExecutionStep, Defect]
 
 
 class DataProcessor:
@@ -132,7 +133,7 @@ class DataProcessor:
 
     @staticmethod
     def to_json(
-        data: List[AnyModel],
+        data: Sequence[AnyModel],
         filepath: str,
         indent: int = 2,
     ) -> None:

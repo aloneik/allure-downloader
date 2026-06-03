@@ -19,12 +19,12 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
-from typing import List, Union
+from typing import List, Sequence, Union
 
 from allure_downloader.client import AllureClient
 from allure_downloader.config import Settings
 from allure_downloader.exceptions import AllureAPIError, AllureAuthError
-from allure_downloader.models import ExecutionStep, Launch, TestResult
+from allure_downloader.models import Defect, ExecutionStep, Launch, TestResult
 from allure_downloader.processors import DataProcessor
 
 logger = logging.getLogger(__name__)
@@ -62,7 +62,7 @@ def _build_client(args: argparse.Namespace) -> AllureClient:
 
 
 def _output(
-    data: List[Union[Launch, TestResult, ExecutionStep]],
+    data: Sequence[Union[Launch, TestResult, ExecutionStep, Defect]],
     args: argparse.Namespace,
 ) -> None:
     """Route *data* to the output format requested by *args*."""
@@ -142,6 +142,16 @@ def cmd_execution(args: argparse.Namespace) -> None:
         steps = steps[: args.limit]
     print(f"Fetched {len(steps)} top-level step(s) for result {args.result_id}.")
     _output(steps, args)
+
+
+def cmd_defect(args: argparse.Namespace) -> None:
+    client = _build_client(args)
+    defects = client.get_test_result_defects(result_id=args.result_id)
+    if not defects:
+        print(f"No defects linked to result {args.result_id}.")
+        return
+    print(f"Fetched {len(defects)} defect(s) for result {args.result_id}.")
+    _output(defects, args)
 
 
 def cmd_search(args: argparse.Namespace) -> None:
@@ -251,6 +261,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--result-id", type=int, required=True, metavar="ID")
     _add_common_args(p)
     p.set_defaults(func=cmd_execution)
+
+    # defect
+    p = sub.add_parser("defect", help="Fetch the defect linked to a test result.")
+    p.add_argument("--result-id", type=int, required=True, metavar="ID")
+    _add_common_args(p)
+    p.set_defaults(func=cmd_defect)
 
     # search
     p = sub.add_parser("search", help="Search launches or results by RQL.")
