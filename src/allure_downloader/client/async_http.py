@@ -24,6 +24,7 @@ Usage::
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import logging
 from typing import TYPE_CHECKING, Any, Dict, List, Optional
@@ -78,6 +79,7 @@ class AsyncAllureClient:
         *,
         oauth2: bool = False,
         page_size: int = 100,
+        concurrency: int = 5,
         timeout: int = 30,
         verify_ssl: bool = True,
     ) -> None:
@@ -86,6 +88,7 @@ class AsyncAllureClient:
         self._oauth2 = oauth2
         self._bearer_token: Optional[str] = None
         self.page_size = page_size
+        self.concurrency = concurrency
         self.timeout = timeout
         self.verify_ssl = verify_ssl
         self._client: httpx.AsyncClient = httpx.AsyncClient(verify=verify_ssl)
@@ -98,6 +101,7 @@ class AsyncAllureClient:
             api_token=settings.token,
             oauth2=settings.oauth2,
             page_size=settings.page_size,
+            concurrency=settings.concurrency,
             timeout=settings.timeout,
             verify_ssl=settings.verify_ssl,
         )
@@ -187,27 +191,50 @@ class AsyncAllureClient:
     async def _get_paginated(
         self, path: str, params: Optional[Dict[str, Any]] = None
     ) -> List[Dict[str, Any]]:
-        """Fetch all pages of a Spring-Data-paginated endpoint."""
+        """Fetch all pages of a Spring-Data-paginated endpoint concurrently.
+
+        Fetches page 0 first to discover ``totalPages``, then uses
+        ``asyncio.gather`` to fetch the remaining pages in parallel, bounded
+        by a :class:`asyncio.Semaphore` of size ``self.concurrency``.
+
+        Args:
+            path:   Paginated API path.
+            params: Base query parameters — must **not** include ``page``.
+
+        Returns:
+            Flat list of all items across all pages, in page order.
+        """
         base_params = dict(params or {})
         base_params["size"] = self.page_size
-        all_items: List[Dict[str, Any]] = []
-        page = 0
 
-        while True:
-            base_params["page"] = page
-            body = await self._get(path, base_params)
-            content: List[Dict[str, Any]] = body.get("content", [])
-            all_items.extend(content)
-            logger.debug(
-                "Page %d/%s — %d/%s items fetched",
-                page,
-                body.get("totalPages", "?"),
-                len(all_items),
-                body.get("totalElements", "?"),
-            )
-            if body.get("last", True):
-                break
-            page += 1
+        # Fetch first page to learn the total number of pages.
+        body = await self._get(path, {**base_params, "page": 0})
+        all_items: List[Dict[str, Any]] = list(body.get("content", []))
+        total_pages: int = body.get("totalPages", 1)
+        logger.debug(
+            "Page 0/%d — %d/%s items fetched",
+            total_pages - 1,
+            len(all_items),
+            body.get("totalElements", "?"),
+        )
+
+        if total_pages <= 1:
+            return all_items
+
+        # Fetch remaining pages concurrently, honouring self.concurrency.
+        semaphore = asyncio.Semaphore(self.concurrency)
+
+        async def _fetch_page(p: int) -> List[Dict[str, Any]]:
+            async with semaphore:
+                page_body = await self._get(path, {**base_params, "page": p})
+                logger.debug("Page %d/%d fetched", p, total_pages - 1)
+                return page_body.get("content", [])
+
+        page_contents = await asyncio.gather(
+            *[_fetch_page(p) for p in range(1, total_pages)]
+        )
+        for page_content in page_contents:
+            all_items.extend(page_content)
 
         return all_items
 

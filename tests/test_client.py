@@ -94,12 +94,14 @@ class TestPagination:
         assert mock_session.get.call_count == 1
 
     def test_multiple_pages(self, mock_session: MagicMock, raw_launch: dict) -> None:
-        page0 = make_page([raw_launch], page=0, total=2, last=False)
-        page1 = make_page([{**raw_launch, "id": 43}], page=1, total=2, last=True)
-        mock_session.get.side_effect = [
-            _ok_response(page0),
-            _ok_response(page1),
-        ]
+        page0 = make_page([raw_launch], page=0, total=2, total_pages=2, last=False)
+        page1 = make_page([{**raw_launch, "id": 43}], page=1, total=2, total_pages=2, last=True)
+
+        def _side_effect(url, **kwargs):
+            page = (kwargs.get("params") or {}).get("page", 0)
+            return _ok_response(page0 if page == 0 else page1)
+
+        mock_session.get.side_effect = _side_effect
         client = AllureClient("https://allure.example.com", "tok")
         items = client.get_launches(project_id=1)
         assert len(items) == 2

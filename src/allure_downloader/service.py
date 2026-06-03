@@ -62,6 +62,7 @@ class AllureService:
         *,
         oauth2: bool = False,
         page_size: int = 100,
+        concurrency: int = 5,
         timeout: int = 30,
         verify_ssl: bool = True,
     ) -> None:
@@ -70,6 +71,7 @@ class AllureService:
             api_token=token,
             oauth2=oauth2,
             page_size=page_size,
+            concurrency=concurrency,
             timeout=timeout,
             verify_ssl=verify_ssl,
         )
@@ -89,6 +91,7 @@ class AllureService:
             token=settings.token,
             oauth2=settings.oauth2,
             page_size=settings.page_size,
+            concurrency=settings.concurrency,
             timeout=settings.timeout,
             verify_ssl=settings.verify_ssl,
         )

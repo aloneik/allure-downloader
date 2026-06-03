@@ -38,6 +38,7 @@ class Settings(BaseSettings):
     token: str = Field(..., description="Allure TestOps API token.")
     oauth2: bool = Field(False, description="Use OAuth2 Bearer token exchange.")
     page_size: int = Field(100, ge=1, le=1000, description="Items per page.")
+    concurrency: int = Field(5, ge=1, description="Max concurrent page-fetch requests.")
     timeout: int = Field(30, ge=1, description="HTTP timeout in seconds.")
     verify_ssl: bool = Field(True, description="Verify TLS certificates.")
 
