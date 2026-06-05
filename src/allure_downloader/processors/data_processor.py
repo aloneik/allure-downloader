@@ -9,11 +9,12 @@ from typing import Any, Dict, List, Optional, Sequence, Union
 
 from allure_downloader.models.defect import Defect
 from allure_downloader.models.execution import ExecutionStep
+from allure_downloader.models.job_run import JobRun
 from allure_downloader.models.launch import Launch
 from allure_downloader.models.test_result import TestResult
 
 #: Union type alias covering all exportable model types.
-AnyModel = Union[Launch, TestResult, ExecutionStep, Defect]
+AnyModel = Union[Launch, TestResult, ExecutionStep, Defect, JobRun]
 
 
 class DataProcessor:

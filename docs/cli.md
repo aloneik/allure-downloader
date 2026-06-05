@@ -128,6 +128,41 @@ allure-downloader defect --result-id 9001 --output json --file defects.json
 
 ---
 
+### `jobrun` — job runs for a project or a single job run
+
+```bash
+allure-downloader jobrun --project-id <ID> [options]
+allure-downloader jobrun --job-run-id <ID> [options]
+```
+
+`--project-id` and `--job-run-id` are mutually exclusive.
+
+| Option | Description |
+|---|---|
+| `--project-id ID` | List all job runs for this project |
+| `--job-run-id ID` | Fetch a single job run by its ID |
+| `--limit N` | Return at most N items (only with `--project-id`) |
+| `--output {console,csv,json}` | Output format (default: `console`) |
+| `--file PATH` | Destination file (required for `csv` / `json`) |
+
+**Examples:**
+
+```bash
+# List all job runs for a project
+allure-downloader jobrun --project-id 1
+
+# Most recent 5 job runs
+allure-downloader jobrun --project-id 1 --limit 5
+
+# Fetch a single job run by ID
+allure-downloader jobrun --job-run-id 77
+
+# Export all job runs to JSON
+allure-downloader jobrun --project-id 1 --output json --file jobruns.json
+```
+
+---
+
 ### `search` — search using RQL
 
 ```bash

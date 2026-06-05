@@ -39,6 +39,7 @@ except ImportError as _exc:  # pragma: no cover
 
 from allure_downloader.exceptions import AllureAPIError, AllureAuthError
 from allure_downloader.models.execution import ExecutionStep
+from allure_downloader.models.job_run import JobRun
 from allure_downloader.models.launch import Launch
 from allure_downloader.models.test_result import TestResult
 
@@ -367,3 +368,39 @@ class AsyncAllureClient:
         """
         raw = await self._get(f"/api/rs/testresult/{result_id}/execution")
         return [ExecutionStep.from_api_response(s) for s in raw.get("steps", [])]
+
+    # ------------------------------------------------------------------
+    # Job runs
+    # ------------------------------------------------------------------
+
+    async def get_job_runs(
+        self,
+        project_id: int,
+        *,
+        sort: str = "createdDate,desc",
+        **extra_params: Any,
+    ) -> List[JobRun]:
+        """Return all job runs for a project.
+
+        Args:
+            project_id:     Allure TestOps project ID.
+            sort:           Sort expression (default ``createdDate,desc``).
+            **extra_params: Additional query parameters forwarded to the API.
+
+        Returns:
+            List of :class:`~allure_downloader.models.JobRun`.
+        """
+        params: Dict[str, Any] = {"projectId": project_id, "sort": sort}
+        params.update(extra_params)
+        return [JobRun.from_api_response(r) for r in await self._get_paginated("/api/rs/jobrun", params)]
+
+    async def get_job_run(self, job_run_id: int) -> JobRun:
+        """Return a single job run by its ID.
+
+        Args:
+            job_run_id: Allure TestOps job-run ID.
+
+        Returns:
+            :class:`~allure_downloader.models.JobRun`.
+        """
+        return JobRun.from_api_response(await self._get(f"/api/rs/jobrun/{job_run_id}"))
