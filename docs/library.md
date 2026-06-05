@@ -113,6 +113,23 @@ with AllureService.from_env() as svc:
         print(defect.id, defect.name, "closed" if defect.closed else "open")
 ```
 
+### Job runs
+
+```python
+with AllureService.from_env() as svc:
+    # All job runs for a project (most recent first)
+    job_runs = svc.get_job_runs(project_id=1)
+
+    # Limit results
+    job_runs = svc.get_job_runs(project_id=1, limit=10)
+
+    # Single job run by ID
+    job_run = svc.get_job_run(job_run_id=77)
+
+    for jr in job_runs:
+        print(jr.id, jr.status, jr.build_url)
+```
+
 ### `AllureService` method reference
 
 | Method | Parameters | Returns |
@@ -125,6 +142,8 @@ with AllureService.from_env() as svc:
 | `search_results(project_id, rql)` | `status`, `limit`, `sort` | `list[TestResult]` |
 | `get_execution(result_id)` | `limit` | `list[ExecutionStep]` |
 | `get_defects(result_id)` | — | `list[Defect]` |
+| `get_job_runs(project_id)` | `limit`, `sort` | `list[JobRun]` |
+| `get_job_run(job_run_id)` | — | `JobRun` |
 
 `status` accepts a comma-separated string: `"failed"`, `"failed,broken"`, etc.
 Valid values: `passed` · `failed` · `broken` · `skipped` · `unknown`.
@@ -180,6 +199,15 @@ with AllureClient.from_settings(Settings()) as client:
     steps = client.get_test_result_execution(result_id=9001)         # list[ExecutionStep]
 ```
 
+### Job runs
+
+```python
+with AllureClient.from_settings(Settings()) as client:
+    job_runs = client.get_job_runs(project_id=1)                     # list[JobRun]
+    job_run  = client.get_job_run(job_run_id=77)                     # JobRun
+    print(job_run.status, job_run.build_url)
+```
+
 ### Filtering & exporting with `DataProcessor`
 
 ```python
@@ -227,6 +255,8 @@ client = AllureClient(
 | `search_test_results(project_id, rql)` | `sort`, `**extra_params` | `list[TestResult]` |
 | `get_test_result_execution(result_id)` | — | `list[ExecutionStep]` |
 | `get_test_result_defects(result_id)` | — | `list[Defect]` |
+| `get_job_runs(project_id)` | `sort`, `**extra_params` | `list[JobRun]` |
+| `get_job_run(job_run_id)` | — | `JobRun` |
 
 `**extra_params` are forwarded as additional query-string parameters to the API.
 
@@ -286,7 +316,13 @@ asyncio.run(main())
 ```
 
 `AsyncAllureClient` has the same method signatures as `AllureClient` — every method
-is `async` and must be awaited.
+is `async` and must be awaited. This includes `get_job_runs` and `get_job_run`:
+
+```python
+async with AsyncAllureClient.from_settings(Settings()) as client:
+    job_runs = await client.get_job_runs(project_id=1)
+    job_run  = await client.get_job_run(job_run_id=77)
+```
 
 ---
 
@@ -360,6 +396,27 @@ defect.closed             # bool
 defect.raw                # dict  — original API response
 
 defect.as_dict()          # -> dict without raw
+```
+
+### `JobRun`
+
+Represents a single CI/CD job run that produced a launch.
+
+```python
+job_run.id                 # int
+job_run.project_id         # int
+job_run.job_id             # int  — identifier of the parent job
+job_run.launch_id          # int | None  — associated launch
+job_run.status             # str  — e.g. "DONE", "STARTED", "ERROR"
+job_run.external_id        # str | None  — CI build identifier
+job_run.build_url          # str | None  — URL to the CI build
+job_run.created_date       # str | None  — ISO-8601 UTC
+job_run.last_modified_date # str | None  — ISO-8601 UTC
+job_run.created_by         # str | None
+job_run.last_modified_by   # str | None
+job_run.raw                # dict  — original API response
+
+job_run.as_dict()          # -> dict without raw
 ```
 
 ---

@@ -30,6 +30,7 @@ from typing import TYPE_CHECKING, List, Optional
 from allure_downloader.client import AllureClient
 from allure_downloader.models.defect import Defect
 from allure_downloader.models.execution import ExecutionStep
+from allure_downloader.models.job_run import JobRun
 from allure_downloader.models.launch import Launch
 from allure_downloader.models.test_result import TestResult
 from allure_downloader.processors import DataProcessor
@@ -298,3 +299,40 @@ class AllureService:
             List of :class:`~allure_downloader.models.Defect` (empty if none).
         """
         return self._client.get_test_result_defects(result_id)
+
+    # ------------------------------------------------------------------
+    # Job runs
+    # ------------------------------------------------------------------
+
+    def get_job_runs(
+        self,
+        project_id: int,
+        *,
+        limit: Optional[int] = None,
+        sort: str = "createdDate,desc",
+    ) -> List[JobRun]:
+        """Return job runs for a project.
+
+        Args:
+            project_id: Allure TestOps project ID.
+            limit:      Maximum number of job runs to return (default: all).
+            sort:       Sort expression.
+
+        Returns:
+            List of :class:`~allure_downloader.models.JobRun`.
+        """
+        job_runs = self._client.get_job_runs(project_id, sort=sort)
+        if limit is not None:
+            job_runs = job_runs[:limit]
+        return job_runs
+
+    def get_job_run(self, job_run_id: int) -> JobRun:
+        """Return a single job run by its ID.
+
+        Args:
+            job_run_id: Allure TestOps job-run ID.
+
+        Returns:
+            :class:`~allure_downloader.models.JobRun`.
+        """
+        return self._client.get_job_run(job_run_id)
